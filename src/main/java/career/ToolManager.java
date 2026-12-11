@@ -8,7 +8,10 @@ public final class ToolManager {
     public ToolResult executeTool(String name,Map<String,String> arguments){
         Tool tool=tools.get(name);if(tool==null)throw new IllegalArgumentException("Unknown tool: "+name);
         if(Thread.currentThread().isInterrupted())throw new IllegalStateException("Tool operation cancelled");
-        try{return Objects.requireNonNull(tool.execute(Map.copyOf(arguments)),"Missing tool result");}
+        try{
+            Map<String,String> input=Map.copyOf(arguments);
+            return ExecutionObserver.tool(name,()->input,()->Objects.requireNonNull(tool.execute(input),"Missing tool result"));
+        }
         catch(RuntimeException e){if(Thread.currentThread().isInterrupted())throw e;return new ToolResult(false,List.of(),name+": "+e.getMessage());}
     }
 }

@@ -20,7 +20,4 @@ public final class SkillGapService {
         }
         SkillGapReport report=new SkillGapReport(job.id(),java.time.Instant.now(),assessments);repository.save(report);return report;
     }
-    private static boolean containsSkill(String text,String skill){
-        return java.util.regex.Pattern.compile("(?<![\\p{L}\\p{N}_])"+java.util.regex.Pattern.quote(normalize(skill))+"(?![\\p{L}\\p{N}_])").matcher(normalize(text)).find();
-    }
 }

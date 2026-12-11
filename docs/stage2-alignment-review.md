@@ -1,6 +1,6 @@
 # Official Stage 2 / Stage 1 alignment review
 
-Reviewed November 14, 2026 against all five pages of `/Users/amir/Downloads/Project-Stage2-Instruction (3).pdf`, Stage1.md, README.md and the current implementation. This is an audit, not a claim that the findings are fixed.
+Reviewed November 14, 2026 against all five pages of `Project-Stage2-Instruction (3).pdf`, Stage1.md, README.md and the current implementation. This is an audit, not a claim that the findings are fixed.
 
 The user's controlling instruction is now strict fidelity to the approved Stage 1 plan. Treat architectural substitutions as defects to correct, rather than relying on the professor's general permission to document changes.
 

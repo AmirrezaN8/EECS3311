@@ -13,7 +13,8 @@ public final class AgentController {
     private final SkillGapService gaps;private final ResumeTailorService tailor;private final CompanyResearchService company;
     private final InterviewPrepService prep;private final MockInterviewService interview;private final ChecklistService checklist;
     private volatile boolean cancelled;
-    public AgentController(Config c,UserInteraction ui){this(new SqliteStore(c.data()),new Ai(new ClaudeAdapter(new AnthropicApi(c)),new JevAdapter(new JevApi(c))),new AdzunaTool(c,new HttpTransport()),new WebSearchTool(c,new HttpTransport()),ui,new AgentEventPublisher());}
+    public AgentController(Config c,UserInteraction ui){this(c,ui,c.data());}
+    AgentController(Config c,UserInteraction ui,Path database){this(new SqliteStore(database),new Ai(new ClaudeAdapter(new AnthropicApi(c)),new JevAdapter(new JevApi(c))),new AdzunaTool(c,new HttpTransport()),new WebSearchTool(c,new HttpTransport()),ui,new AgentEventPublisher());}
     public AgentController(SqliteStore store,Ai ai,AdzunaTool adzuna,WebSearchTool search,UserInteraction ui,AgentEventPublisher events){
         this.jobs=new SqliteJobRepository(store);this.resumeRepository=new SqliteResumeRepository(store);this.checklistRepository=new SqliteChecklistRepository(store);this.ai=ai;this.ui=ui;this.events=events;gate=new ApprovalGate(ui);
         ToolManager tools=new ToolManager();tools.register(adzuna);tools.register(search);

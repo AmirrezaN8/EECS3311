@@ -38,7 +38,7 @@ public final class SelfTest {
     public static void main(String[] args)throws Exception {
         temp=Files.createTempDirectory("career-tests-");
         try{
-            json();storage();memoryAcceptance();parsers();resume();job();memory();gap();gapAcceptance();tailoring();tailoringAcceptance();research();researchAcceptance();questions();questionAcceptance();mockInterview();mockAcceptance();checklist();checklistAcceptance();workflow();workflowAcceptance();facade();endToEnd();checks+=ApiAdaptersTest.run();checks+=RepositoryTest.run();checks+=InputFeaturesTest.run();
+            json();storage();memoryAcceptance();parsers();stage3Deterministic();approvalBoundary();plannerBoundary();resume();job();memory();gap();gapAcceptance();tailoring();tailoringAcceptance();research();researchAcceptance();questions();questionAcceptance();mockInterview();mockAcceptance();checklist();checklistAcceptance();workflow();workflowAcceptance();facade();endToEnd();checks+=ApiAdaptersTest.run();checks+=RepositoryTest.run();checks+=InputFeaturesTest.run();
             
             System.out.println("PASS: "+checks+" assertions. All model responses were test fixtures; no live LLM claim.");
         }finally{try(var paths=Files.walk(temp)){for(Path p:paths.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(p);}}
@@ -111,12 +111,94 @@ public final class SelfTest {
         check(f.createParser(Path.of("r.doc")) instanceof DocResumeParser,"legacy Word strategy selected");
         check(f.createParser(Path.of("r.pdf")) instanceof PdfResumeParser,"PDF strategy selected");
     }
+    private static void stage3Deterministic()throws Exception {
+        List<String> tokens=CommandLine.tokenize("  resume   import  \"my resume.md\"  ");
+        check(tokens.equals(List.of("resume","import","my resume.md")),"CLI tokenizes a quoted path with extra spaces");
+        check(CommandLine.request(tokens).equals(new CommandLine.Request("resume import",List.of("my resume.md"))),
+            "CLI request groups the command and preserves its argument");
+        check(CommandLine.request(List.of("help")).equals(new CommandLine.Request("help",List.of())),
+            "CLI request accepts a standalone command without arguments");
+        check(CommandLine.tokenize("").isEmpty(),"CLI tokenizes empty input as an empty list");
+        fails(()->CommandLine.tokenize("resume import path\\"),"CLI rejects a dangling escape");
+        fails(()->CommandLine.tokenize("resume import \"unfinished"),"CLI rejects an unclosed double quote");
+        fails(()->CommandLine.request(List.of()),"CLI rejects an empty request");
+        fails(()->CommandLine.request(List.of("resume")),"CLI rejects a command group without a subcommand");
+
+        var factory=new ResumeParserFactory();
+        check(factory.createParser("md") instanceof MarkdownResumeParser,"Factory selects Markdown by type");
+        check(factory.createParser("PDF") instanceof PdfResumeParser,"Factory accepts an uppercase type");
+        fails(()->factory.createParser(""),"Factory rejects an empty type");
+        fails(()->factory.createParser("rtf"),"Factory rejects an unsupported type");
+        check(factory.createParser(temp.resolve("stage3-resume.md")) instanceof MarkdownResumeParser,
+            "Factory selects Markdown by path");
+        check(factory.createParser(temp.resolve("stage3-resume.DOCX")) instanceof DocxResumeParser,
+            "Factory accepts an uppercase path extension");
+        fails(()->factory.createParser(temp.resolve("stage3-resume")),"Factory rejects a path without an extension");
+        fails(()->factory.createParser(temp.resolve("stage3-resume.rtf")),"Factory rejects an unsupported path extension");
+
+        var markdown=new MarkdownResumeParser();
+        String resumeText="# Développeuse\n\n- Java";
+        Path resumePath=Files.writeString(temp.resolve("stage3-resume.md"),resumeText+"\n");
+        check(markdown.extractText(resumePath.toString()).equals(resumeText),"Markdown preserves UTF-8 text and formatting");
+        Path empty=Files.createFile(temp.resolve("stage3-empty.md"));
+        try{
+            markdown.extractText(empty.toString());
+            check(false,"Markdown rejects an empty file");
+        }catch(IllegalArgumentException e){
+            check(e.getMessage().equals("Resume text is required"),"Markdown reports missing resume text for an empty file");
+        }
+        Path malformed=Files.write(temp.resolve("stage3-invalid.md"),new byte[]{(byte)0xff});
+        try{
+            markdown.extractText(malformed.toString());
+            check(false,"Markdown rejects malformed UTF-8");
+        }catch(java.nio.charset.MalformedInputException e){
+            check(true,"Markdown rejects malformed UTF-8");
+        }
+        Path missing=temp.resolve("stage3-missing.md");
+        try{
+            markdown.extractText(missing.toString());
+            check(false,"Markdown reports a missing file");
+        }catch(NoSuchFileException e){
+            check(missing.toString().equals(e.getFile()),"Markdown reports which file is missing");
+        }
+
+        Ai ai=fixture("{\"skills\":[\"Java\"],\"education\":[],\"experience\":[],\"projects\":[],\"certifications\":[]}");
+        var imported=new ResumeImporter(ai,db("stage3-resume")).importResume(resumePath);
+        check(imported.rawText().equals(resumeText)&&imported.skills().equals(List.of(new Skill("Java","UNSPECIFIED"))),
+            "Markdown import retains text and structures an evidenced skill");
+        var reopened=new SqliteResumeRepository(db("stage3-resume"));
+        check(imported.equals(reopened.findById(imported.id()))&&imported.equals(reopened.current()),
+            "Imported Markdown resume and selection survive reopening SQLite");
+    }
+    private static void approvalBoundary(){
+        List<String> prompts=new ArrayList<>();
+        var gate=new ApprovalGate(prompt->{prompts.add(prompt);return false;});
+        check(gate.review("Show skill gaps",true)&&prompts.isEmpty(),"explicit request bypasses proposal prompt");
+        check(!gate.review("Research the company",false)&&prompts.equals(List.of("Research the company")),
+            "unrequested work retains the user's decline");
+        var change=new ResumeChange("Developed Java applications.","Java application development.","Highlight Java experience",false);
+        check(!gate.reviewResumeChange(change)&&prompts.size()==2&&prompts.getLast().contains("ORIGINAL: "+change.original())
+            &&prompts.getLast().contains("REVISED: "+change.revised())&&prompts.getLast().contains("REASON: "+change.reason()),
+            "an edit review presents what would change and retains the user's decline");
+        var unavailable=new ApprovalGate(prompt->{throw new IllegalStateException("Approval UI unavailable");});
+        fails(()->unavailable.reviewResumeChange(change),"an approval interface failure cannot authorize a resume edit");
+    }
+    private static void plannerBoundary(){
+        var planner=new Planner((prompt,options)->{throw new AssertionError("No choice is needed for an empty action list");});
+        check(planner.chooseNext("No remaining work",List.of())==null,"empty planner options finish without a model call");
+    }
     private static void writeDocx(Path p,String xml)throws Exception {try(var zip=new ZipOutputStream(Files.newOutputStream(p))){zip.putNextEntry(new ZipEntry("word/document.xml"));zip.write(xml.getBytes(StandardCharsets.UTF_8));zip.closeEntry();}}
     private static void resume(){
         SqliteStore s=db("resume");Ai ai=fixture("{\"skills\":[\"Java\"],\"education\":[\"BSc\"],\"experience\":[],\"projects\":[],\"certifications\":[]}");
         ResumeImporter importer=new ResumeImporter(ai,s);var p=importer.importText("Java BSc");check(p.getSkills().stream().map(Skill::name).toList().equals(List.of("Java")),"resume extraction");check(importer.current().equals(p),"resume persisted");
         var fallback=new ResumeImporter(fixture("bad"),s).importText("Original resume text");check(fallback.rawText().equals("Original resume text")&&!fallback.warning().isBlank(),"raw fallback labeled");
         var fabricated=new ResumeImporter(fixture("{\"skills\":[\"Python\"],\"education\":[],\"experience\":[],\"projects\":[],\"certifications\":[]}"),s).importText("Java");check(fabricated.skills().isEmpty()&&!fabricated.warning().isBlank(),"fabricated skill rejected");
+        var sqlImporter=new ResumeImporter(fixture("{\"skills\":[\"SQL\"],\"education\":[],\"experience\":[],\"projects\":[],\"certifications\":[]}"),s);
+        var sqliteOnly=sqlImporter.importText("Used SQLite.");
+        check(sqliteOnly.skills().isEmpty()&&!sqliteOnly.warning().isBlank(),"SQLite alone is not evidence of SQL");
+        var standaloneSql=sqlImporter.importText("SQL");
+        check(standaloneSql.skills().equals(List.of(new Skill("SQL","UNSPECIFIED")))&&standaloneSql.warning().isEmpty(),
+            "Standalone SQL is accepted as resume evidence");
         fails(()->importer.importText("  "),"blank resume rejected");
         AtomicInteger calls=new AtomicInteger();Ai retry=scripted((prompt,t)->calls.incrementAndGet()==1?"broken":"{\"text\":\"ok\"}");check(retry.text("task","data",ModelTier.HAIKU).equals("ok")&&calls.get()==2,"malformed model retries once");
         fails(()->fixture("{\"choice\":\"evil\",\"confidence\":1}").decide("choose",List.of("yes","no")),"decision bounded");

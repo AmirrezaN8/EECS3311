@@ -7,5 +7,8 @@ public final class CompanyResearchAction implements AgentAction {
     public CompanyResearchAction(CompanyResearchService service,Supplier<JobDescription> job){this.service=service;this.job=job;}
     public String name(){return "company";}
     public String describe(){return "research sourced company goals and values";}
-    public CompanySummary execute(){return service.research(job.get());}
+    public CompanySummary execute(){
+        JobDescription selected=job.get();
+        return ExecutionObserver.tool("company-research",()->selected,()->service.research(selected));
+    }
 }

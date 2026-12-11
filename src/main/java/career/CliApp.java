@@ -11,6 +11,7 @@ public final class CliApp implements AgentController.UserInteraction {
     public boolean askApproval(String prompt){System.out.println(prompt+" [y/N]");return input.hasNextLine()&&input.nextLine().strip().equalsIgnoreCase("y");}
     public String readText(String prompt){System.out.println(prompt+":");return input.hasNextLine()?input.nextLine():"";}
     public static void main(String[] args){
+        if(args.length==1&&args[0].equals("--eval-session")){System.exit(EvalSession.run());return;}
         if(args.length==1&&args[0].equals("--gui")){SwingGui.main(new String[0]);return;}
         if(args.length==1&&(args[0].equals("help")||args[0].equals("--help"))){System.out.println(CommandLine.HELP);return;}
         try{new CliApp().run(args);}catch(RuntimeException e){System.err.println("Error: "+e.getMessage());System.exit(1);}

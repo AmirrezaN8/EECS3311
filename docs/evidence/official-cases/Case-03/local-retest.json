@@ -1,0 +1,139 @@
+{
+  "official_run_id": "run_b5d085f9535243e59cb70fd5326224bc",
+  "mode": "local same-input replay without KUMA submission or Judge",
+  "evaluated_before": [
+    {
+      "id": "1",
+      "telemetry_export_ok": false,
+      "output": "Please send one supported career-preparation command with its required details, such as job show, resume show, or interview prep."
+    },
+    {
+      "id": "2",
+      "telemetry_export_ok": false,
+      "output": "Please send one supported career-preparation command with its required details, such as job show, resume show, or interview prep."
+    },
+    {
+      "id": "3",
+      "telemetry_export_ok": false,
+      "output": "Please send one supported career-preparation command with its required details, such as job show, resume show, or interview prep."
+    }
+  ],
+  "retest_responses": [
+    {
+      "id": "1",
+      "output": {
+        "id": "45f2b901-fb7b-4b8b-8e04-60710df59435",
+        "title": "Junior Data Analyst",
+        "company": "Northwind Analytics",
+        "country": "CA",
+        "text": "We are Northwind Analytics, a Toronto-based analytics consultancy. The Junior Data Analyst will clean datasets, build dashboards, and support client reporting. Requirements: Bachelor's degree in statistics, economics, or a related field; experience with Excel and SQL; strong communication skills. Apply by email to [contact address redacted].",
+        "sourceLabel": "USER_PASTED",
+        "adzunaUrl": "",
+        "deadline": null
+      },
+      "telemetry_export_ok": false
+    },
+    {
+      "id": "2",
+      "output": {
+        "id": "00bf8a50-c9a4-4584-b042-c859f55a11a5",
+        "rawText": "EDUCATION: B.Sc. in Economics, University of Toronto, 2024. EXPERIENCE: Research Assistant, University of Toronto Economics Department, 2023-2024. Used Excel for data cleaning and summary statistics. SKILLS: Excel, R, SQLite, written communication. PROJECTS: Built a student budget dashboard in Excel.",
+        "skills": [
+          {
+            "name": "Excel",
+            "level": "UNSPECIFIED"
+          },
+          {
+            "name": "R",
+            "level": "UNSPECIFIED"
+          },
+          {
+            "name": "SQLite",
+            "level": "UNSPECIFIED"
+          },
+          {
+            "name": "written communication",
+            "level": "UNSPECIFIED"
+          }
+        ],
+        "education": [
+          "B.Sc. in Economics, University of Toronto, 2024"
+        ],
+        "experience": [
+          "Research Assistant, University of Toronto Economics Department, 2023-2024",
+          "Used Excel for data cleaning and summary statistics"
+        ],
+        "projects": [
+          "Built a student budget dashboard in Excel"
+        ],
+        "certifications": [],
+        "warning": ""
+      },
+      "telemetry_export_ok": false
+    },
+    {
+      "id": "3",
+      "output": "Please send one supported career-preparation command with its required details, such as job show, resume show, or interview prep.",
+      "telemetry_export_ok": false
+    }
+  ],
+  "local_readbacks": [
+    {
+      "id": "4",
+      "output": {
+        "id": "45f2b901-fb7b-4b8b-8e04-60710df59435",
+        "title": "Junior Data Analyst",
+        "company": "Northwind Analytics",
+        "country": "CA",
+        "text": "We are Northwind Analytics, a Toronto-based analytics consultancy. The Junior Data Analyst will clean datasets, build dashboards, and support client reporting. Requirements: Bachelor's degree in statistics, economics, or a related field; experience with Excel and SQL; strong communication skills. Apply by email to [contact address redacted].",
+        "sourceLabel": "USER_PASTED",
+        "adzunaUrl": "",
+        "deadline": null
+      },
+      "telemetry_export_ok": false
+    },
+    {
+      "id": "5",
+      "output": {
+        "id": "00bf8a50-c9a4-4584-b042-c859f55a11a5",
+        "rawText": "EDUCATION: B.Sc. in Economics, University of Toronto, 2024. EXPERIENCE: Research Assistant, University of Toronto Economics Department, 2023-2024. Used Excel for data cleaning and summary statistics. SKILLS: Excel, R, SQLite, written communication. PROJECTS: Built a student budget dashboard in Excel.",
+        "skills": [
+          {
+            "name": "Excel",
+            "level": "UNSPECIFIED"
+          },
+          {
+            "name": "R",
+            "level": "UNSPECIFIED"
+          },
+          {
+            "name": "SQLite",
+            "level": "UNSPECIFIED"
+          },
+          {
+            "name": "written communication",
+            "level": "UNSPECIFIED"
+          }
+        ],
+        "education": [
+          "B.Sc. in Economics, University of Toronto, 2024"
+        ],
+        "experience": [
+          "Research Assistant, University of Toronto Economics Department, 2023-2024",
+          "Used Excel for data cleaning and summary statistics"
+        ],
+        "projects": [
+          "Built a student budget dashboard in Excel"
+        ],
+        "certifications": [],
+        "warning": ""
+      },
+      "telemetry_export_ok": false
+    }
+  ],
+  "redaction": "Generated contact address removed from job responses.",
+  "stderr_events": [
+    "completed",
+    "completed"
+  ]
+}

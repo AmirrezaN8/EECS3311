@@ -7,5 +7,9 @@ public final class TailorResumeAction implements AgentAction {
     public TailorResumeAction(ResumeTailorService service,Supplier<JobDescription> job,Supplier<ResumeProfile> resume){this.service=service;this.job=job;this.resume=resume;}
     public String name(){return "tailor";}
     public String describe(){return "propose and review evidence-preserving resume edits";}
-    public ResumeVersion execute(){return service.tailor(job.get(),resume.get());}
+    public ResumeVersion execute(){
+        JobDescription selected=job.get();ResumeProfile profile=resume.get();
+        return ExecutionObserver.tool("resume-tailoring",()->java.util.Map.of("job",selected,"resume",profile),
+            ()->service.tailor(selected,profile));
+    }
 }

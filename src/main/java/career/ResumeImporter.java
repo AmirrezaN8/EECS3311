@@ -16,7 +16,8 @@ public final class ResumeImporter {
     }
     public ResumeProfile importText(String text){return structure(extract(factory.createParser("pasted"),text));}
     private static String extract(ResumeParser parser,String source){
-        try{return required(parser.extractText(source),"Readable resume text");}
+        try{return required(ExecutionObserver.tool("resume-parser",
+            ()->Map.of("parser",parser.getClass().getSimpleName(),"source",source),()->parser.extractText(source)),"Readable resume text");}
         catch(RuntimeException e){throw e;}
         catch(Exception e){throw new IllegalArgumentException("Resume file is corrupt or unreadable; paste readable text instead",e);}
     }
@@ -33,7 +34,11 @@ public final class ResumeImporter {
         repository.saveAndSelect(profile);return profile;
     }
     private static List<String> supported(Map<String,Object> result,String section,String text){
-        List<String> items=Json.strings(result,section);for(String item:items)if(!normalize(text).contains(normalize(item)))throw new IllegalArgumentException("Unsupported extracted "+section+" item");
+        List<String> items=Json.strings(result,section);
+        for(String item:items){
+            boolean supported=section.equals("skills")?containsSkill(text,item):normalize(text).contains(normalize(item));
+            if(!supported)throw new IllegalArgumentException("Unsupported extracted "+section+" item");
+        }
         return items.stream().distinct().toList();
     }
     public ResumeProfile current(){return repository.current();}

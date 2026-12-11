@@ -33,7 +33,7 @@ public final class InputFeaturesTest {
     private static final String RESUME="BSc\nSkills: Java SQL\nDeveloped Java applications\nCareer application\nJava certificate";
     public static int run()throws Exception {
         checks=0;Path temp=Files.createTempDirectory("career-input-tests-");
-        try{tools();jobIntake(temp);resumeIntake(temp);wrappedLiveShape(temp);optionalPdf(temp);legacyWord(temp);}
+        try{tools();toolBoundary();jobIntake(temp);resumeIntake(temp);wrappedLiveShape(temp);optionalPdf(temp);legacyWord(temp);}
         finally{try(var paths=Files.walk(temp)){for(Path p:paths.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(p);}}
         System.out.println("PASS: "+checks+" F01/F02 assertions (test-only models/tools; live feature checks separate).");return checks;
     }
@@ -53,6 +53,35 @@ public final class InputFeaturesTest {
         before=requests.get();check(!manager(new AdzunaTool("id","key",broken)).executeTool("adzuna",Map.of("title","Developer","company","Acme","country","CA")).success()&&requests.get()-before==2,"Adzuna retries exactly once");
         before=requests.get();check(!manager(new AdzunaTool("","",broken)).executeTool("adzuna",Map.of("title","Developer","company","Acme","country","CA")).success()&&requests.get()==before,"absent Adzuna keys send no request");
         FixedTool notCalled=new FixedTool("stopped",List.of());Thread.currentThread().interrupt();try{fails(()->manager(notCalled).executeTool("stopped",Map.of()),"cancelled tool not started");}finally{Thread.interrupted();}check(notCalled.calls==0,"cancellation does not call external tool");
+    }
+    private static void toolBoundary(){
+        ToolManager tools=manager(new Tool(){
+            public String getName(){return "no-result";}
+            public ToolResult execute(Map<String,String> args){return null;}
+        },new Tool(){
+            public String getName(){return "changes-arguments";}
+            public ToolResult execute(Map<String,String> args){
+                args.put("country","US");
+                return new ToolResult(true,List.of(),"");
+            }
+        });
+        ToolResult missing=tools.executeTool("no-result",Map.of());
+        check(!missing.success()&&missing.data().isEmpty()&&missing.message().contains("Missing tool result"),
+            "a missing tool result is an explicit failure, not an empty successful lookup");
+        Map<String,String> supplied=new HashMap<>(Map.of("country","CA"));
+        ToolResult changed=tools.executeTool("changes-arguments",supplied);
+        check(!changed.success()&&supplied.equals(Map.of("country","CA")),"tool cannot mutate caller-owned arguments");
+        AtomicInteger calls=new AtomicInteger();
+        HttpTransport malformed=new HttpTransport(){
+            @Override public String request(String url,Map<String,String> headers,String body){
+                if(!url.startsWith("https://api.search.brave.com/res/v1/web/search?"))throw new AssertionError("Wrong Brave endpoint");
+                calls.incrementAndGet();
+                return "{\"web\":{\"results\":\"temporarily unavailable\"}}";
+            }
+        };
+        ToolResult invalid=manager(new WebSearchTool("fixture-key",malformed)).executeTool("web-search",Map.of("query","Acme values"));
+        check(calls.get()==1&&!invalid.success()&&invalid.data().isEmpty()&&invalid.message().contains("Missing array: results"),
+            "unexpected Brave response shape is reported as a tool failure");
     }
     private static void jobIntake(Path temp)throws Exception {
         var store=new SqliteStore(temp.resolve("jobs.db"));var jobs=new SqliteJobRepository(store);Approvals none=new Approvals();FixedTool search=new FixedTool("adzuna",HITS);

@@ -11,11 +11,13 @@ public final class ClaudeAdapter implements LLMClient {
     @Override public String generate(String prompt, ModelTier tier) {
         Objects.requireNonNull(tier, "Model tier");
         String model = tier == ModelTier.HAIKU ? HAIKU_MODEL : SONNET_MODEL;
-        String response = api.postMessages(Json.write(Map.of(
+        Map<String, Object> request = Map.of(
             "model", model,
             "max_tokens", 4096,
             "system", PromptBuilder.SYSTEM,
-            "messages", List.of(Map.of("role", "user", "content", Models.required(prompt, "Prompt"))))));
+            "messages", List.of(Map.of("role", "user", "content", Models.required(prompt, "Prompt"))));
+        String response = ExecutionObserver.observe("chat", model, () -> request,
+            () -> api.postMessages(Json.write(request)));
         Map<String, Object> message = ResponseParser.parseJson(response);
         if (!"message".equals(Json.text(message, "type")) || !"assistant".equals(Json.text(message, "role")))
             throw new IllegalArgumentException("Invalid Claude message envelope");

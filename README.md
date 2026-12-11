@@ -1,5 +1,64 @@
 # Career Preparation AI Agent
 
+## Grader's Guide
+
+Start with the [Stage 3 report PDF](stage3-report.pdf), its [Markdown source](docs/stage3-submission.md), and the [official Case evidence index](docs/evidence/official-cases/README.md). The guide follows the Stage 3 instruction sections.
+
+| Section | Requirement | Status | Evidence |
+| --- | --- | --- | --- |
+| §3 | Identify and verify the real Java entry point and Docker setup | ✅ | [Project and local setup](docs/stage3-submission.md#1-project-and-local-setup) |
+| §3 | Preserve Case state and match JSON response IDs | ✅ | [Protocol verification](docs/evidence/stage3-verification.md#build-and-deterministic-checks) |
+| §4 | Exercise deterministic normal, boundary, invalid and integration paths | ✅ | [Deterministic tests](docs/stage3-submission.md#3-deterministic-tests) |
+| §5 | Document the project profile and completed official Cases | ✅ | [Official run verification](docs/evidence/stage3-verification.md#official-run-verification) |
+| §6 | Review all ten original Cases individually | ✅ | [Approved reviews](docs/stage3-submission.md#4-kuma-evaluation-and-case-analyses) |
+| §7 | Preserve original evidence and retest the adapter | ✅ | [Case 03 retest](docs/evidence/stage3-verification.md#case-03-retest) |
+| §8 | Record genuine Codex excerpts and Director review decisions | ✅ | [Codex collaboration](docs/stage3-submission.md#2-codex-collaboration) |
+| §9 | Identify redactions and link shareable reports and submissions | ✅ | [Official KUMA evidence](docs/evidence/official-cases/README.md#official-kuma-evidence) |
+
+### Stage 3 reproduction
+
+From the repository root, with JDK 21 or later, Maven, Python 3 and `sqlite3`:
+
+```bash
+bash scripts/build.sh
+mvn package
+python3 scripts/test-eval-session.py target/career-agent-2.0.0.jar
+```
+
+The JDK-only build runs 512 Java assertions plus CLI task-file checks. Maven runs 515 Java assertions through one JUnit test and builds `target/career-agent-2.0.0.jar`. The Python check verifies the course JSON Lines protocol and Case isolation without model credentials.
+
+In `--eval-session`, unsupported commands and invalid command arguments return guidance in JSON. Malformed JSON Lines requests can end the session with a nonzero exit and a diagnostic on stderr.
+
+Use the extracted course template from eClass. Set its JRE base image to Java 21 and add `sqlite3` to the Dockerfile’s existing package installation list. Set `COURSE_DEMO` to the template directory and load your provider credentials privately. From the repository root:
+
+```bash
+cp target/career-agent-2.0.0.jar "$COURSE_DEMO/my-agent.jar"
+cp requirement.md "$COURSE_DEMO/requirement.md"
+cd "$COURSE_DEMO"
+mkdir -p results
+docker build -t java-agent-eval:course .
+export PREFLIGHT_INPUTS='["resume paste \"Java\"","resume show"]'
+docker run --rm -e PREFLIGHT_INPUTS -e ANTHROPIC_API_KEY -e TYPESAFE_API_KEY \
+  --mount "type=bind,source=$PWD/results,target=/results" \
+  java-agent-eval:course python preflight.py
+```
+
+The first input extracts a resume using the configured Claude model. The second reads the saved profile in the same Case. Check the two saved submission outputs for the same ID and a successful extraction. The adapter reports its unconfirmed trace export separately. [Recorded Docker preflight](docs/evidence/stage3-verification.md#course-preflight)
+
+### Official KUMA command
+
+Run from the template directory after preflight. Load `KUMA_API_KEY` privately into your terminal environment. This command consumes hosted credits.
+
+```bash
+export KUMA_MAX_STEPS=3
+docker run --rm -e KUMA_API_KEY -e KUMA_MAX_STEPS -e ANTHROPIC_API_KEY \
+  -e TYPESAFE_API_KEY -e BRAVE_SEARCH_API_KEY -e ADZUNA_APP_ID -e ADZUNA_APP_KEY \
+  --mount "type=bind,source=$PWD/results,target=/results" java-agent-eval:course
+```
+
+The runner handles one official Case per invocation. The ten original runs and the separate local retest are already recorded in the evidence index. Keep credentials and private files outside the repository.
+
+
 **EECS3311 — Stage 2: AI–Human Collaborative Implementation**
 Repository: <https://github.com/AmirrezaN8/EECS3311>
 
@@ -13,7 +72,8 @@ Swing and the CLI share an [`AgentController`](src/main/java/career/AgentControl
 |---|---|---|
 | Stage 2 implementation report | [stage2-report.pdf](stage2-report.pdf) · [editable source](docs/stage2-report.md) | Current report and PDF include implementation/history evidence and rendered diagrams; missing evidence is explicitly marked. |
 | Feature demonstrations | [Feature index and timestamps](docs/demo-guide.md) · [YouTube playlist](https://www.youtube.com/playlist?list=PLWFiN1jmW3sI) | F01–F10 links are available; all ten recordings are accessible. F10 shows requested gap/checklist execution. Review findings are in the index. |
-| Java application and tests | [Production source](src/main/java/career) · [Tests](src/test/java/career) | F01–F10 paths; clean offline build passes 480 assertions. |
+| Java application and tests | [Production source](src/main/java/career) · [Tests](src/test/java/career) | F01–F10 paths and Stage 3 deterministic results. |
+| Stage 3 report and evidence | [Stage 3 report PDF](stage3-report.pdf) · [Case archive](docs/evidence/official-cases/README.md) | Ten original Judge reports, approved reviews, and the local Case 03 retest. |
 | Implemented UML | [Class overview](docs/implemented-class-overview.png) · [Full class diagram](docs/implemented-class-diagram.svg) · [Use cases](docs/implemented-use-cases.png) · [Sequence](docs/implemented-sequence.svg) | Current code reconciled; PNG/SVG images and editable PlantUML sources supplied. Images are included in the refreshed report PDF. |
 | AI development collaboration | [Report section 5](docs/stage2-report.md#5-ai-tools-and-collaboration-log) | Tools/tasks, interactions and reported runtime tokens/costs recorded; development-session tokens and exact Jev cost remain unreported. |
 | Development and verification | [Verification record](docs/verification.md) · [Git history](https://github.com/AmirrezaN8/EECS3311/commits/main) · [Weekly summary below](#weekly-git-activity) | Offline checks pass; remaining external/packaged checks are distinguished from successes. |
@@ -22,7 +82,7 @@ Swing and the CLI share an [`AgentController`](src/main/java/career/AgentControl
 
 I recorded the supplementary demos after the deadline. If late evidence can be considered, I would appreciate your reviewing the updated clips, including the GUI-to-CLI demonstration. [Supplementary Stage 2 demo playlist](https://www.youtube.com/playlist?list=PLTA01MSBttJc)
 
-**Final submission items still open:** video explanation/coverage findings, remaining development-session/exact-cost accounting, dependency-backed PDF/legacy Word verification. The current report is a working artifact, not a claim that these items are complete. Final documentation must be committed and pushed before submitting the repository URL.
+**Stage 3 submission** · [Report PDF](stage3-report.pdf) · [Verification record](docs/evidence/stage3-verification.md)
 
 ## Prerequisites
 
@@ -74,7 +134,7 @@ java -jar target/career-agent.jar help
 
 The script compiles production/test sources with `--release 21`, creates `target/career-agent.jar`, and runs the offline assertion suite. It uses test-only model/tool fixtures and disposable databases: **no live AI requests, provider charges or real user database changes**.
 
-A clean tracked snapshot passed **480 assertions** on November 15, 2026. The script explicitly reports skipped dependency-backed PDF and valid binary Word checks when their dependencies/sample are unavailable. A skip is not a successful integration check.
+The final Stage 3 JDK-only run passed **512 assertions**. The command reports that dependency-backed PDF fixtures and valid legacy Word extraction are outside this run. [Deterministic verification](docs/evidence/stage3-verification.md#build-and-deterministic-checks)
 
 ### Dependency-backed package
 
@@ -83,7 +143,7 @@ mvn package
 java -jar target/career-agent-2.0.0.jar help
 ```
 
-The Maven lifecycle runs the JUnit entry point and packages dependencies. [`pom.xml`](pom.xml) declares PDFBox 3.0.8, Apache POI 6.0.0 and JUnit Jupiter 5.11.4. The package is intended to support PDF and legacy `.doc` extraction; Maven/dependency resolution and those runtime paths have **not yet been verified in the final audit environment**. DOCX, Markdown, UTF-8 text and pasted resumes do not require these optional parser libraries.
+The Maven lifecycle runs the JUnit entry point and packages dependencies. [`pom.xml`](pom.xml) declares PDFBox 3.0.8, Apache POI 6.0.0 and JUnit Jupiter 5.11.4. Stage 3 `mvn test` passed the PDFBox fixture checks. Launching the packaged JAR with a valid legacy `.doc` remains unverified. DOCX, Markdown, UTF-8 text and pasted resumes use independent parser paths. [Maven verification](docs/evidence/stage3-verification.md#build-and-deterministic-checks)
 
 ## Configure AI and search locally
 
@@ -237,9 +297,10 @@ java -Djava.awt.headless=true -DPLANTUML_LIMIT_SIZE=16384 -jar /path/to/plantuml
 
 ## Verification, storage and limitations
 
-- **Verified in a clean tracked snapshot:** production/test compilation, 480 offline assertions, CLI help, separate-process posting persistence and strict date extraction. Headless GUI startup exits with a clear desktop requirement.
+- **Stage 3 verification:** both deterministic builds passed. Ten hosted Cases completed with Judge outcome `issue` in each. The separate local retest verified the Case 03 imports and readbacks. [Verification record](docs/evidence/stage3-verification.md)
 - **Live evidence:** author-supplied provider/feature outputs and the linked F01–F09 screen recordings. GUI and CLI both appear in those recordings. Scope is recorded in [docs/verification.md](docs/verification.md) and the [video index](docs/demo-guide.md); fixtures do not prove live provider success.
-- **Not yet verified in the final audit environment:** Maven packaging, PDFBox-backed extraction, a valid legacy `.doc` sample and remaining live alternative paths. No paid provider requests were run by the final audit.
+- **Stage 3 provider checks:** Deterministic tests used offline fixtures. Live Claude extraction succeeded in the Docker preflight and the local Case 03 replay. Both checks confirmed the saved resume with a readback. [Verification record](docs/evidence/stage3-verification.md)
+- **Remaining verification:** a valid legacy `.doc` sample and live alternative paths.
 - **Input/output boundaries:** resume sections must occur in the source; malformed output retries once then retains raw input with a warning. Skill matching is conservative and may miss synonyms. Resume rewording allows only a bounded vocabulary/word-form transformation; it does not prove semantic equivalence, so review each edit.
 - **Sources and deadlines:** company citations must refer to supplied search-result URLs, but citation provenance does not prove every claim. Posting deadlines accept explicitly labeled ISO or unambiguous English month dates; ambiguous/conflicting dates require manual review. Estimates cannot establish verified deadlines.
 - **Local data:** ignored `data/career.db` by default; four typed repositories use SQLite transactions. Base resumes are immutable, tailored versions are separate, and interview restarts archive previous answers/feedback. Data is unencrypted. Keep backups and do not delete an active database. Real keys belong only in ignored local configuration or environment variables.

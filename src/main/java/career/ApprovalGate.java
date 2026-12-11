@@ -7,6 +7,11 @@ public final class ApprovalGate {
     }
     private final ApprovalPrompter prompter;
     public ApprovalGate(ApprovalPrompter prompter){this.prompter=prompter;}
-    public boolean reviewResumeChange(ResumeChange change){return prompter.reviewResumeChange(change);}
-    public boolean review(String description,boolean userRequested){return userRequested||prompter.askApproval(description);}
+    public boolean reviewResumeChange(ResumeChange change){
+        return ExecutionObserver.tool("approval-gate",()->change,()->prompter.reviewResumeChange(change));
+    }
+    public boolean review(String description,boolean userRequested){
+        return ExecutionObserver.tool("approval-gate",()->java.util.Map.of("description",description,"userRequested",userRequested),
+            ()->userRequested||prompter.askApproval(description));
+    }
 }
